@@ -41,6 +41,30 @@
                     {!! Form::select('sexe', ['Homme' => 'Homme', 'Femme' => 'Femme'], null, ['id' => 'sexe', 'class' => $inputClass, 'required' => 'true', 'data-control' => 'select2', 'data-allow-clear' => 'true', 'placeholder' => 'Choisir...']) !!}
                 </div>
 
+
+<div class="relative z-0 w-full mb-6 group">
+    <label for="statut"
+           class="block mb-2 text-sm font-medium text-regal-black dark:text-regal-black">
+        Statut <span class="text-red-500">*</span>
+    </label>
+
+    {!! Form::select('statut', [
+        'en_activite' => 'En activité',
+        'decede' => 'Décédé',
+        'retraite' => 'Retraité',
+        'detache' => 'Détaché',
+        'abandonne' => 'Abandonné',
+    ], old('statut', $user->statut ?? 'en_activite'), [
+        'id' => 'statut',
+        'class' => $inputClass,
+        'required' => 'true',
+        'data-control' => 'select2',
+        'data-allow-clear' => 'true',
+        'placeholder' => 'Choisir un statut...'
+    ]) !!}
+</div>
+
+
                 <div class="relative z-0 w-full mb-6 group">
     <label for="roles" class="block mb-2 text-sm font-medium text-regal-black dark:text-regal-black">Profil<span class="text-red-500">*</span></label>
     {!! Form::select('roles[]', $roles, null, [

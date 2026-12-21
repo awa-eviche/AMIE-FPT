@@ -12,6 +12,8 @@
                 <th scope="col" class="px-6 py-3 text-center">Téléphone</th>
                 <th scope="col" class="px-6 py-3 text-center">Spécialité</th>
                 <th scope="col" class="px-6 py-3 text-center">Interne</th>
+                <th scope="col" class="px-6 py-3 text-center">
+    Statut</th>
               
                 {{--<th scope="col" class="px-6 py-3 text-center">Adresse</th>--}}
                 <th scope="col" class="px-6 py-3 text-center">Profil</th>
@@ -22,7 +24,7 @@
             @if ($users->count() == 0)
             <tr>
 
-                <td @if(optional(optional(Auth()->user()->personnel)->etablissement)->id == null) colspan="9" @else colspan="8" @endif class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-gray-500 text-center hover:border-l-8 border-first-orange">
+                <td @if(optional(optional(Auth()->user()->personnel)->etablissement)->id == null) colspan="10" @else colspan="9" @endif class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-gray-500 text-center hover:border-l-8 border-first-orange">
                     Aucun utilisateur à afficher.
                 </td>
             </tr>
@@ -52,11 +54,50 @@
                 <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-gray-500 text-center">
                     {{ optional($user->personnel)->specialite ?? '-' }}
                 </td>
+
+
+
+
   
  <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-gray-500 text-center">
     @if($user->personnel)
         {{ $user->personnel->interne == 1 ? 'Oui' : 'Non' }}
     @endif
+</td>
+<td class="px-6 py-4 text-center whitespace-nowrap">
+    @php
+        $statuts = [
+            'en_activite' => [
+                'label' => 'En activité',
+                'class' => 'bg-green-100 text-green-800'
+            ],
+            'decede' => [
+                'label' => 'Décédé',
+                'class' => 'bg-gray-200 text-gray-800'
+            ],
+            'retraite' => [
+                'label' => 'Retraité',
+                'class' => 'bg-blue-100 text-blue-800'
+            ],
+            'detache' => [
+                'label' => 'Détaché',
+                'class' => 'bg-purple-100 text-purple-800'
+            ],
+            'abandonne' => [
+                'label' => 'Abandonné',
+                'class' => 'bg-red-100 text-red-800'
+            ]
+        ];
+
+        $statut = $statuts[$user->statut] ?? [
+            'label' => 'Non renseigné',
+            'class' => 'bg-gray-100 text-gray-600'
+        ];
+    @endphp
+
+    <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold {{ $statut['class'] }}">
+        {{ $statut['label'] }}
+    </span>
 </td>
 
 
