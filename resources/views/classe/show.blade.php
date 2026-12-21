@@ -17,8 +17,10 @@
                 $userTop->hasRole('agent') ||
                 $userTop->hasRole('autorite') ||
                 $userTop->hasRole('directeur_etude') ||
+                $userTop->hasRole('surveillant') ||
                 $userTop->hasRole('formateur')
             )
+            
                 <form method="GET" action="{{ route('classe.show', $classe->id) }}" class="mb-6">
                     <label for="annee_academique_id"
                            class="bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg text-base font-bold px-5 py-3 inline-flex items-center gap-3 cursor-pointer shadow-md w-fit">
