@@ -57,6 +57,8 @@ class User extends Authenticatable
         'profile_photo_path',
         'role_id',
         'sexe',
+        'statut',
+        'is_active',
         'is_deleted'
 
     ];

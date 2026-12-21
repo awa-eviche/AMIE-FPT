@@ -129,6 +129,11 @@ class UserController extends Controller
         DB::beginTransaction();
         $inputs = $request->all();
 
+$inputs['is_active'] = ($inputs['statut'] === 'en_activite') ? 1 : 0;
+
+        $inputs['statut'] = $request->input('statut', 'en_activite');
+
+
         // Avatar
         if ($request->hasFile('profile_photo_path')) {
             $inputs['profile_photo_path'] = $this->uploadUtil->traiterFile($request->file('profile_photo_path'));
@@ -234,6 +239,10 @@ class UserController extends Controller
         $user = $this->userRepository->getById($id);
         $oldUser = clone $user;
         $inputs = $request->all();
+
+$inputs['is_active'] = ($inputs['statut'] === 'en_activite') ? 1 : 0;
+
+        $inputs['statut'] = $request->input('statut');
 
         // Avatar
         if ($request->hasFile('profile_photo_path')) {
@@ -400,21 +409,37 @@ class UserController extends Controller
             ->with('new_password', $newPassword);
     }
 
-    public function activation($id)
-    {
-        $user = $this->userRepository->getById($id);
-        $oldUser = clone $user;
-        $newUser = $this->userRepository->changeStatus($user);
+   
+public function activation($id)
+{
+    $user = $this->userRepository->getById($id);
 
-        $this->logUserRepository->store([
-            'action' => UserAction::ChangeStatusUser,
-            'model' => Model::User,
-            'old_object' => json_encode($oldUser),
-            'new_object' => json_encode($newUser),
-        ]);
-
-        return redirect()->back()->withMessage("Le changement est effectif");
+    // Empêcher la réactivation d'un utilisateur
+    // dont le statut administratif n'est pas actif.
+    if (
+        $user->statut !== 'en_activite'
+        && !$user->isActive()
+    ) {
+        return redirect()->back()->withErrors(
+            "Impossible d'activer ce compte : le statut administratif de l'utilisateur est " .
+            ucfirst(str_replace('_', ' ', $user->statut)) . "."
+        );
     }
+
+    $oldUser = clone $user;
+
+    $newUser = $this->userRepository->changeStatus($user);
+
+    $this->logUserRepository->store([
+        'action' => UserAction::ChangeStatusUser,
+        'model' => Model::User,
+        'old_object' => json_encode($oldUser),
+        'new_object' => json_encode($newUser),
+    ]);
+
+    return redirect()->back()
+        ->withMessage("Le changement est effectif");
+}
 
     public function activationEtablissement($id, $action)
     {
