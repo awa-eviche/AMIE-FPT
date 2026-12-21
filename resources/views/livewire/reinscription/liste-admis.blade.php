@@ -63,6 +63,8 @@
             $nbPages = max(1, (int) ceil(count($admis) / $parPage));
             $pageCourante = min($page, $nbPages);
             $debut = ($pageCourante - 1) * $parPage;
+            // Classes possibles pour un redoublant : la sienne ou une autre du même niveau.
+            $classesRedoublementPossibles = $this->classesMemeNiveau();
         @endphp
 
         @if(count($admis) > 0)
@@ -124,7 +126,7 @@
                                         {{-- Déjà réinscrit sur une année postérieure --}}
                                         <span class="reins-badge {{ $entry['suite']['redoublant'] ? 'reins-badge-redouble' : 'reins-badge-passe' }}">
                                             {{ $entry['suite']['redoublant']
-                                                ? 'Redouble en ' . $entry['suite']['annee']
+                                                ? 'Redouble en ' . $entry['suite']['classe'] . ' (' . $entry['suite']['annee'] . ')'
                                                 : $entry['suite']['classe'] . ' en ' . $entry['suite']['annee'] }}
                                         </span>
                                         {{-- Erreur de réinscription : on annule, puis on refait le bon choix --}}
@@ -145,6 +147,19 @@
                                                 Redouble
                                             </button>
                                         </div>
+                                        {{-- Redoublement : rester dans la même classe ou changer de classe du même niveau --}}
+                                        @if($decision === 'redouble' && $classesRedoublementPossibles->count() > 1)
+                                            <div class="reins-redouble-classe">
+                                                <select wire:model.live="classesRedoublement.{{ $apprenantId }}" class="reins-select reins-select-sm"
+                                                    title="Classe de redoublement">
+                                                    @foreach ($classesRedoublementPossibles as $c)
+                                                        <option value="{{ $c->id }}">
+                                                            {{ $c->libelle }}{{ $c->id == $currentClasse->id ? ' (même classe)' : '' }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        @endif
                                     @endif
                                 </td>
                             </tr>
@@ -266,6 +281,9 @@
         .reins-option-passe.is-on { background: #16a34a; color: #fff; font-weight: 600; }
         .reins-option-redouble.is-on { background: #ea580c; color: #fff; font-weight: 600; }
         .reins-option:disabled, .reins-option:disabled:hover { background: #f8fafc; color: #cbd5e1; cursor: not-allowed; }
+
+        .reins-redouble-classe { margin-top: 6px; display: flex; justify-content: flex-end; }
+        .reins-select-sm { width: auto; min-width: 180px; padding: 5px 10px; font-size: 13px; border-color: #fdba74; }
 
         .reins-undo { margin-left: 8px; border: 1px solid #cbd5e1; background: #fff; color: #b91c1c; border-radius: 8px; padding: 4px 12px; font-size: 13px; font-weight: 500; cursor: pointer; }
         .reins-undo:hover { background: #fef2f2; border-color: #fca5a5; }

@@ -20,6 +20,9 @@ class ListeAdmis extends Component
     public $admis = [];
     // Décision par apprenant : [apprenant_id => 'passe' | 'redouble' | ''] ('' = non réinscrit).
     public $decisions = [];
+    // Classe de chaque redoublant : [apprenant_id => classe_id]. Par défaut la classe actuelle,
+    // mais il peut redoubler dans une autre classe du même niveau (ex. CAP 2 A -> CAP 2 B).
+    public $classesRedoublement = [];
     public $nouvelle_classe_id = '';
     public $annee_academique_id = '';
     public $annee_reinscription_id = '';
@@ -61,6 +64,7 @@ class ListeAdmis extends Component
         $this->currentClasse = Classe::with('niveau_etude')->find($this->classe);
         $this->admis = [];
         $this->decisions = [];
+        $this->classesRedoublement = [];
 
         if (!$this->currentClasse || !$this->annee_academique_id) return;
 
@@ -118,6 +122,7 @@ class ListeAdmis extends Component
                 ] : null,
             ];
             $this->decisions[$inscription->apprenant_id] = '';
+            $this->classesRedoublement[$inscription->apprenant_id] = (string) $this->currentClasse->id;
         }
 
         $this->proposerSelonMoyenne();
@@ -196,13 +201,15 @@ class ListeAdmis extends Component
             session()->flash('success', "Réinscription de $nom annulée : vous pouvez maintenant choisir « Passe » ou « Redouble ».");
         }
 
-        // Recharge la liste en conservant les décisions déjà cochées pour les autres apprenants.
+        // Recharge la liste en conservant les décisions (et classes de redoublement) des autres apprenants.
         $decisions = $this->decisions;
+        $classesRedoublement = $this->classesRedoublement;
         $this->loadAdmis();
         foreach ($this->admis as $e) {
             $id = data_get($e, 'inscription.apprenant_id');
             if (!$e['suite'] && $id != $apprenantId && array_key_exists($id, $decisions)) {
                 $this->decisions[$id] = $decisions[$id];
+                $this->classesRedoublement[$id] = $classesRedoublement[$id] ?? $this->classesRedoublement[$id];
             }
         }
         $this->decisions[$apprenantId] = '';
@@ -265,9 +272,17 @@ class ListeAdmis extends Component
         $traités = 0;
         $nbRedoublants = 0;
 
-        // Redoublement : nouvelle inscription, marquée redoublant, dans la même classe.
+        // Redoublement : nouvelle inscription, marquée redoublant, dans la même classe
+        // ou dans une autre classe du même niveau choisie pour l'apprenant.
+        $classesMemeNiveau = $this->classesMemeNiveau()->pluck('id')->map(fn($id) => (string) $id)->all();
+
         foreach ($redoublants as $apprenant_id) {
-            if (!$this->creerInscription($apprenant_id, $this->currentClasse->id, true)) {
+            $classeRedoublement = (string) ($this->classesRedoublement[$apprenant_id] ?? '');
+            if (!in_array($classeRedoublement, $classesMemeNiveau, true)) {
+                $classeRedoublement = $this->currentClasse->id;
+            }
+
+            if (!$this->creerInscription($apprenant_id, $classeRedoublement, true)) {
                 $ignorés[] = $apprenant_id;
                 continue;
             }
@@ -314,7 +329,23 @@ class ListeAdmis extends Component
         }
 
         // Les années restent sélectionnées pour enchaîner sur la classe suivante.
-        $this->reset(['classe', 'currentClasse', 'admis', 'decisions', 'nouvelle_classe_id', 'page']);
+        $this->reset(['classe', 'currentClasse', 'admis', 'decisions', 'classesRedoublement', 'nouvelle_classe_id', 'page']);
+    }
+
+    /**
+     * Classes où un redoublant peut être réinscrit : la classe actuelle et les autres classes
+     * de l'établissement du même niveau d'études et de la même modalité (ex. CAP 2 A, CAP 2 B).
+     */
+    public function classesMemeNiveau()
+    {
+        if (!$this->currentClasse) return collect();
+
+        return collect($this->classes)
+            ->filter(fn($c) => $c->id == $this->currentClasse->id
+                || ($c->niveau_etude_id == $this->currentClasse->niveau_etude_id
+                    && $c->modalite === $this->currentClasse->modalite))
+            ->sortBy('libelle')
+            ->values();
     }
 
 
